@@ -25,7 +25,7 @@ const envConfigs = {
   },
   pink: {
     env: {
-      account: '916921211348',
+      account: '973042979839',
       region: 'ap-northeast-3',
     },
     context: {
@@ -42,7 +42,7 @@ const envConfigs = {
   yellow: {
     env: {
       account: '916921211348',
-      region: 'ap-northeast-1',
+      region: 'ap-northeast-3',
     },
     context: {
       instanceType: 't3.micro',

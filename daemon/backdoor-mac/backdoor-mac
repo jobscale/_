@@ -83,7 +83,6 @@ waitForPort() {
 }
 
 showGlobal() {
-  TIMESTAMP=$(date -Iseconds)
   LIST=(
     https://inet-ip.info/ip
     https://ifconfig.me/ip
@@ -92,10 +91,13 @@ showGlobal() {
     https://jsx.jp/ip
     https://www.ugtop.com
   )
+  local start=$(date +%s%3N)
   for i in "${LIST[@]}"; do
     curl -s $i | grep -oP '\d+\.\d+\.\d+\.\d+' | head -1
-  done | sort -u | while read ip; do
-    echo "GlobalIP $ip $TIMESTAMP"
+  done | sort -u | while read gip; do
+    local end=$(date +%s%3N)
+    local latency=$((end - start))
+    echo "$(TZ=GMT-9 date -Iseconds) OK GlobalIp $gip ($latency ms)"
   done
 }
 

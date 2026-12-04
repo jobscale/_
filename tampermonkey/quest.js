@@ -278,9 +278,16 @@
         logger.warn('Insecure protocol, skip battle report');
         return false;
       }
+      const search = new URLSearchParams(location.search);
+      if (search.get('b') !== '3') {
+        logger.info('Not a battle report, skip...');
+        return false;
+      }
       const name = 'BLACKD';
-      const url = new RegExp(`https://navy.quest/gold\\?b=3&[t=0-9&]*o3=[0-9a-f]+${name}`);
-      if (!location.href.match(url)) return false;
+      if (!search.get('o3')?.endsWith(name)) {
+        logger.info(`Not a battle report for ${name}, skip...`);
+        return false;
+      }
       const reportList = [...document.querySelectorAll('table table tr:nth-child(1) td')]
       .map(el => el.textContent.trim()).filter(Boolean).reverse();
       const report = chunkByUnit(reportList, 2).map(pair => pair.join(' ')).join('\n');

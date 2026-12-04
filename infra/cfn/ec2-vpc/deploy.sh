@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -u
 
+echo "[INFO] AWS Account: $(aws sts get-caller-identity --query Account --output text)"
+echo "[INFO] AWS IAM User: $(aws sts get-caller-identity --query Arn --output text)"
 STACK_NAME=${1:-simple}
 TEMPLATE_FILE="template.yaml"
 PARAM_FILE="${STACK_NAME}.param.json"
