@@ -6,6 +6,7 @@ import path from 'path';
 import { spawn } from 'child_process';
 import { Duplex } from 'stream';
 import { Client } from 'ssh2';
+import { formatTimestamp } from '@jobscale/timestamp';
 
 const { HOME } = process.env;
 
@@ -13,7 +14,7 @@ const logger = new Proxy(console, {
   get(target, prop) {
     if (prop in target) {
       return (...args) => {
-        const timestamp = new Date().toISOString();
+        const timestamp = formatTimestamp();
         target[prop](`[${timestamp}] [TCP PORT]`, ...args);
       };
     }

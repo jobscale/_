@@ -1,6 +1,6 @@
 {
   "name": "port-forwarding",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "keywords": [],
   "author": "",
   "license": "MIT",
@@ -11,6 +11,7 @@
     "test": "date -Iseconds"
   },
   "dependencies": {
+    "@jobscale/timestamp": "^0.0.8",
     "ssh2": "^1.17.0"
   }
 }
