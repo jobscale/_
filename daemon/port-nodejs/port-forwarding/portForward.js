@@ -115,12 +115,10 @@ const portRemote = ({ forwardings, sshConfig }) => {
     stream.on('error', e => {
       logger.error('Stream error:', e.message);
       target.end();
-      reject();
     });
     target.on('error', e => {
       logger.error('Local target error:', e.message);
       stream.end();
-      reject();
     });
     stream.pipe(target);
     target.pipe(stream);
