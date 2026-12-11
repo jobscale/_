@@ -16,5 +16,16 @@
       "host": "us.in.jsx.jp",
       "port": 22
     }
+  }, {
+    "listen": {
+      "addr": "",
+      "host": "a.jsx.jp",
+      "port": 3023
+    },
+    "bind": {
+      "addr": "",
+      "host": "us.in.jsx.jp",
+      "port": 22
+    }
   }]
 }

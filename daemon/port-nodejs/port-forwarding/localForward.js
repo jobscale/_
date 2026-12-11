@@ -12,7 +12,9 @@ export const localForward = async () => {
     proxyCommand: path.resolve(execDir, 'proxy-command.txt'),
   };
   const { hostConfig, forwardings } = JSON.parse(fs.readFileSync(files.config, 'utf-8'));
-  const proxyCommand = fs.existsSync(files.proxyCommand) && fs.readFileSync(files.proxyCommand, 'utf-8').trim();
+  const proxyCommand = fs.existsSync(files.proxyCommand)
+    ? fs.readFileSync(files.proxyCommand, 'utf-8').trim()
+    : undefined;
 
   await portForward({ forwardings, hostConfig, remote: false, proxyCommand });
 };

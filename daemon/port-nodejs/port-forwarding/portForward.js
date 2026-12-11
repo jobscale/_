@@ -74,37 +74,65 @@ const createProxySocket = (host, port, proxyCmd) => {
   return duplexStream;
 };
 
-export const portForward = async opts => {
-  const { proxyCommand, remote, forwardings, hostConfig } = opts;
-  if (remote === undefined) {
-    const e = new Error('Missing required option: remote (true for remote forwarding, false for local forwarding)');
-    logger.error(e.message);
-    throw e;
-  }
-  for (const { listen, bind } of forwardings) {
-    if (!listen.addr) {
-      const short = await dns.lookup(listen.host, 4)
-      .catch(e => logger.error(e.cause?.message ?? e.message));
-      listen.addr = short?.address ?? '127.0.0.1';
-    }
-    if (!bind.addr) {
-      const short = await dns.lookup(bind.host, 4)
-      .catch(e => logger.error(e.cause?.message ?? e.message));
-      bind.addr = short?.address ?? '127.0.0.1';
-    }
-  }
-  const sshConfig = {
-    ...hostConfig,
-    privateKey: fs.readFileSync(hostConfig.privateKey.replace('~', HOME)),
-    sock: proxyCommand && createProxySocket(hostConfig.host, hostConfig.port, proxyCommand),
-  };
+const createClient = () => {
   const conn = new Client();
-  const localServers = [];
   conn.on('error', e => {
     logger.error('SSH connection error:', e.message);
     conn.destroy();
     throw e;
   });
+  return conn;
+};
+
+const portRemote = ({ forwardings, sshConfig }) => {
+  const conn = createClient();
+  conn.on('ready', () => {
+    logger.info('SSH connection established.');
+    for (const { listen, bind } of forwardings) {
+      conn.forwardIn(listen.addr, listen.port, e => {
+        if (e) {
+          logger.error('Error setting up port forwarding:', e.message);
+          conn.end();
+          return;
+        }
+        logger.info(`Port forwarding setup: ${listen.addr}:${listen.port} Remote -> Local ${bind.addr}:${bind.port}`);
+      });
+    }
+  });
+  conn.on('tcp connection', (info, accept, reject) => {
+    const forwarding = forwardings.find(
+      ({ listen }) => listen.addr === info.destIP && listen.port === info.destPort,
+    );
+    if (!forwarding) {
+      logger.error(`No forwarding target for ${info.destIP}:${info.destPort}`);
+      reject();
+      return;
+    }
+    const connection = `${info.srcIP}:${info.srcPort} -> ${forwarding.bind.addr}:${forwarding.bind.port}`;
+    logger.info(`TCP connection to ${info.destIP}:${info.destPort} from ${connection}`);
+    const stream = accept();
+    const target = net.connect(forwarding.bind.port, forwarding.bind.addr);
+    stream.on('error', e => {
+      logger.error('Stream error:', e.message);
+      target.end();
+      reject();
+    });
+    target.on('error', e => {
+      logger.error('Local target error:', e.message);
+      stream.end();
+      reject();
+    });
+    stream.pipe(target);
+    target.pipe(stream);
+    stream.on('close', () => target.end());
+    target.on('close', () => stream.end());
+  });
+  return conn.connect(sshConfig);
+};
+
+const portLocal = ({ forwardings, sshConfig }) => {
+  const conn = createClient();
+  const localServers = [];
   conn.on('close', () => {
     for (const server of localServers) {
       if (server.listening) server.close();
@@ -112,19 +140,6 @@ export const portForward = async opts => {
   });
   conn.on('ready', () => {
     logger.info('SSH connection established.');
-    if (remote) {
-      for (const { listen, bind } of forwardings) {
-        conn.forwardIn(listen.addr, listen.port, e => {
-          if (e) {
-            logger.error('Error setting up port forwarding:', e.message);
-            conn.end();
-            return;
-          }
-          logger.info(`Port forwarding setup: ${listen.addr}:${listen.port} Remote -> Local ${bind.addr}:${bind.port}`);
-        });
-      }
-      return;
-    }
     for (const { listen, bind } of forwardings) {
       const localServer = net.createServer(socket => {
         socket.on('error', e => logger.error('Local client error:', e.message));
@@ -160,34 +175,34 @@ export const portForward = async opts => {
       });
     }
   });
-  if (remote) {
-    conn.on('tcp connection', (info, accept, reject) => {
-      logger.info(`TCP connection from ${info.srcIP}:${info.srcPort}`);
-      const forwarding = forwardings.find(
-        ({ listen }) => listen.addr === info.destIP && listen.port === info.destPort,
-      );
-      if (!forwarding) {
-        logger.error(`No forwarding target for ${info.destIP}:${info.destPort}`);
-        reject();
-        return;
-      }
-      const stream = accept();
-      const target = net.connect(forwarding.bind.port, forwarding.bind.addr);
-      stream.on('error', e => {
-        logger.error('Stream error:', e.message);
-        target.end();
-        reject();
-      });
-      target.on('error', e => {
-        logger.error('Local target error:', e.message);
-        stream.end();
-        reject();
-      });
-      stream.pipe(target);
-      target.pipe(stream);
-      stream.on('close', () => target.end());
-      target.on('close', () => stream.end());
-    });
+  return conn.connect(sshConfig);
+};
+
+export const portForward = async opts => {
+  const { proxyCommand, remote, forwardings, hostConfig } = opts;
+  if (remote === undefined) {
+    const e = new Error('Missing required option: remote (true for remote forwarding, false for local forwarding)');
+    logger.error(e.message);
+    throw e;
   }
-  conn.connect(sshConfig);
+  for (const { listen, bind } of forwardings) {
+    if (!listen.addr) {
+      const short = await dns.lookup(listen.host, 4)
+      .catch(e => logger.error(e.cause?.message ?? e.message));
+      listen.addr = short?.address ?? '127.0.0.1';
+    }
+    if (!bind.addr) {
+      const short = await dns.lookup(bind.host, 4)
+      .catch(e => logger.error(e.cause?.message ?? e.message));
+      bind.addr = short?.address ?? '127.0.0.1';
+    }
+  }
+  const sshConfig = {
+    ...hostConfig,
+    privateKey: fs.readFileSync(hostConfig.privateKey.replace('~', HOME)),
+    ...proxyCommand && {
+      sock: createProxySocket(hostConfig.host, hostConfig.port, proxyCommand),
+    },
+  };
+  return (remote ? portRemote : portLocal)({ forwardings, sshConfig });
 };
