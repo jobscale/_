@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
 import { Duplex } from 'stream';
+import dns from 'dns/promises';
 import { Client } from 'ssh2';
 import { formatTimestamp } from '@jobscale/timestamp';
 
@@ -90,7 +91,12 @@ const sshConfig = {
   sock: proxyCommand && createProxySocket(hostConfig.host, hostConfig.port, proxyCommand),
 };
 
-const portForwarding = () => {
+const portForwarding = async () => {
+  if (!bind.addr) {
+    const short = await dns.lookup(bind.host, 4)
+    .catch(e => logger.error(e.cause?.message ?? e.message));
+    bind.addr = short?.address ?? '127.0.0.1';
+  }
   const conn = new Client();
   conn.on('error', e => {
     logger.error('SSH connection error:', e.message);

@@ -4,13 +4,14 @@
     "port": 3022
   },
   "bind": {
-    "addr": "172.16.6.25",
+    "addr": "",
+    "host": "in.jsx.jp",
     "port": 22
   },
   "hostConfig": {
     "host": "us.jsx.jp",
     "port": 22,
-    "username": "jobscale",
+    "username": "username",
     "privateKey": "~/.ssh/id_ed25519"
   }
 }
