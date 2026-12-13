@@ -3,7 +3,7 @@
 
 Config() {
   ApiGit="https://api.github.com/users/jobscale/repos?type=all&sort=updated&page="
-  if [[ ${HOSTNAME} == dark ]]
+  if [[ $(uname -n) == dark ]]
   then
     TYPE="ssh_url"
   else

@@ -17,12 +17,12 @@ Subject: ${SUBJECT}"
 
 eval "$(cat /etc/os-release)"
 GID=$(curl -s https://inet-ip.info/ip)
-HOST=${HOSTNAME}
+HOST=$(uname -n)
 
 BODY="$(echo -n "Hi, this is my message, and I'm sending it to you!
 ⛄ こんにちは ☃
 
-Host: ${HOSTNAME}
+Host: $(uname -n)
 Arch: $(arch)
 Distribution: ${NAME} ${VERSION}
 Timestamp: $(date -Iseconds)

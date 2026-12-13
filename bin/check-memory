@@ -22,7 +22,7 @@ closeBrowser() {
 }
 
 webPush() {
-  local MESSAGE="${HOSTNAME} - [Memory low] Available memory is $1 threshold"
+  local MESSAGE="$(uname -n) - [Memory low] Available memory is $1 threshold"
   echo "Sending web push notification: $MESSAGE"
   web-push "$MESSAGE"
 }

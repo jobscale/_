@@ -17,7 +17,7 @@ ENDPOINT=https://jsx.jp/api/webPush
 
 webPush() {
   curl -X POST "$ENDPOINT" -H "Content-Type: application/json" -d "{
-    \"title\": \"$TITLE - ${HOSTNAME}\",
+    \"title\": \"$TITLE - $(uname -n)\",
     \"body\": \"$BODY\"
   }"
 }
