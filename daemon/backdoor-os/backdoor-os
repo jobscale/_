@@ -110,7 +110,7 @@ waitForResolver() {
     echo "$(TZ=Asia/Tokyo date -Iseconds) DNS resolve failed" 1>&2
     sleep 300
   done
-  PRINT="$REM_CAPTION - ${REMOTE} from $(hostname) in $(TZ=Asia/Tokyo date -Iseconds)"
+  PRINT="$REM_CAPTION - ${REMOTE} from ${HOSTNAME} in $(TZ=Asia/Tokyo date -Iseconds)"
   echo "$PRINT"
   CHANNEL=infra timeout 10 $HOME/bin/post-slack "$PRINT"
   # Carrier Grade Network Address Translator

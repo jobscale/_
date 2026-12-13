@@ -12,14 +12,14 @@ bash-ps1() {
   PS1="\[\e]0;\u@\h: \w\a\]┌──${debian_chroot:+($debian_chroot)}\[\033[01;34m\]\u@\h\[\033[00m\] \[\033[01;34m\]\w\[\033[00m\]
 └─\$ "
   # Green
-  [[ "$(hostname)" == noble ]] && PS1="\[\e]0;\u@\h: \w\a\]┌──${debian_chroot:+($debian_chroot)}\[\033[01;36m\]\u@\h\[\033[00m\] \[\033[01;34m\]\w\[\033[00m\]
+  [[ "${HOSTNAME}" == noble ]] && PS1="\[\e]0;\u@\h: \w\a\]┌──${debian_chroot:+($debian_chroot)}\[\033[01;36m\]\u@\h\[\033[00m\] \[\033[01;34m\]\w\[\033[00m\]
 └─\$ "
   # Yellow
-  [[ "$(hostname)" == bookworm ]] && PS1="\[\e]0;\u@\h: \w\a\]┌──${debian_chroot:+($debian_chroot)}\[\033[01;33m\]\u@\h\[\033[00m\] \[\033[01;34m\]\w\[\033[00m\]
+  [[ "${HOSTNAME}" == bookworm ]] && PS1="\[\e]0;\u@\h: \w\a\]┌──${debian_chroot:+($debian_chroot)}\[\033[01;33m\]\u@\h\[\033[00m\] \[\033[01;34m\]\w\[\033[00m\]
 └─\$ "
   [[ -f "typescript" ]] && PS1="\[\e]0;\u@\h: \w\a\]┌──${debian_chroot:+($debian_chroot)}\[\033[01;33m\]prompt\[\033[00m\] \[\033[01;34m\]\w\[\033[00m\]
 └─\$ "
-  [[ "$(hostname)" == dark ]] && PS1="\[\e]0;\u@\h: \w\a\]┌──${debian_chroot:+($debian_chroot)}\[\033[01;30m\]\u@\h\[\033[00m\] \[\033[01;34m\]\w\[\033[00m\]
+  [[ "${HOSTNAME}" == dark ]] && PS1="\[\e]0;\u@\h: \w\a\]┌──${debian_chroot:+($debian_chroot)}\[\033[01;30m\]\u@\h\[\033[00m\] \[\033[01;34m\]\w\[\033[00m\]
 └─\$ "
   [[ $(mount -v | head -1 | grep "overlay on" | wc -l) == 0 ]] || PS1="\[\e]0;\u@\h: \w\a\]┌──${debian_chroot:+($debian_chroot)}\[\033[01;35m\]\u@\h\[\033[00m\] \[\033[01;32m\]\w\[\033[00m\]
 └─\$ "
@@ -94,6 +94,6 @@ notification() {
   echo TERM_PROGRAM=$TERM_PROGRAM
   if [[ "$TERM_PROGRAM" == vscode ]]; then return; fi
   if [[ "$TERM_PROGRAM" == tmux ]]; then return; fi
-  TIMEOUT=1 CHANNEL="secure" post-slack "Logged in $(id -un)@$(hostname)"
+  TIMEOUT=1 CHANNEL="secure" post-slack "Logged in $(id -un)@${HOSTNAME}"
 }
 notification

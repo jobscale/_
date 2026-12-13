@@ -10,7 +10,7 @@ adjust-window() {
   WIN=$1
   read -r WIDTH HEIGHT _ < <(xdotool getdisplaygeometry)
   top=$(( additional / -2 ))
-  [[ $(hostname) == 'bookworm' ]] && top=$(( 272 ))
+  [[ ${HOSTNAME} == 'bookworm' ]] && top=$(( 272 ))
   height=$(( HEIGHT + additional - top ))
   left=$(( additional / -2 ))
   width=$(( WIDTH + additional ))

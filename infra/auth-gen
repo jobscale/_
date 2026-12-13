@@ -5,7 +5,7 @@ set -eu
   NAME=${USER:-$(id -un)}
   mkdir -p $HOME/.ssh
   rm -f $HOME/.ssh/id_ed255
-  ssh-keygen -q -t ed25519 -N "" -C "${NAME}@$(hostname)" -f $HOME/.ssh/id_ed255
+  ssh-keygen -q -t ed25519 -N "" -C "$(id -un)@${HOSTNAME}" -f $HOME/.ssh/id_ed255
   cat $HOME/.ssh/id_ed255.pub >> $HOME/.ssh/authorized_keys
   GIP=$(curl -s https://inet-ip.info/ip)
   DATA=$(cat $HOME/.ssh/id_ed255 | sed -z -e 's/\n/\\n/g')
