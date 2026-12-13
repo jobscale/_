@@ -29,14 +29,12 @@ edge-unified-gateway() {
   local MEMORY=256m
   local PORT=3128
   local BIND=0.0.0.0
-  if [[ $(hostname) == dark ]]; then
+  if [[ "$HOSTNAME" == "dark" ]]; then
     MEMORY=512m
     BIND=172.16.6.77
   fi
-  if [[ $(hostname) == dev-net ]]; then
+  if [[ "$HOSTNAME" == *"-net" ]]; then
     MEMORY=128m
-  fi
-  if [[ $(hostname) == os-bastion ]]; then
     PORT=443
     if [[ -z ${TMUX:-} ]]; then return 1; fi
   fi
