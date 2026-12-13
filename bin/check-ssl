@@ -4,21 +4,152 @@ set -eu
 get_dn_value() {
   local issuer="$1"
   local field="$2"
+
+  printf '%s\n' "$issuer" | awk -v wanted="$field" '
+    function emit(token,    pos, key, value, i, c, escaped, clean) {
+      pos = index(token, "=")
+      if (!pos) return
+
+      key = substr(token, 1, pos - 1)
+      value = substr(token, pos + 1)
+      gsub(/^[ \t]+|[ \t]+$/, "", key)
+      if (key != wanted) return
+      gsub(/^[ \t]+|[ \t]+$/, "", value)
+      if (substr(value, 1, 1) == "\"" && substr(value, length(value), 1) == "\"") {
+        value = substr(value, 2, length(value) - 2)
+      }
+
+      clean = ""
+      escaped = 0
+      for (i = 1; i <= length(value); i++) {
+        c = substr(value, i, 1)
+        if (escaped) {
+          clean = clean c
+          escaped = 0
+        } else if (c == "\\") {
+          escaped = 1
+        } else {
+          clean = clean c
+        }
+      }
+      if (escaped) clean = clean "\\"
+      gsub(/^[ \t]+|[ \t]+$/, "", clean)
+      result = clean
+    }
+    {
+      token = ""
+      escaped = 0
+      quoted = 0
+      for (i = 1; i <= length($0); i++) {
+        c = substr($0, i, 1)
+        if (escaped) {
+          token = token c
+          escaped = 0
+        } else if (c == "\\") {
+          token = token c
+          escaped = 1
+        } else if (c == "\"") {
+          token = token c
+          quoted = !quoted
+        } else if (c == "," && !quoted) {
+          emit(token)
+          token = ""
+        } else {
+          token = token c
+        }
+      }
+      emit(token)
+    }
+    END {
+      printf "%s", result
+    }
+  '
+}
+
+get_cert_name() {
+  local cert="$1"
+  local field="$2"
+  local dn
   local value
 
-  value=$(printf '%s\n' "$issuer" | sed -n "s/.*${field}[[:space:]]*=[[:space:]]*\"\([^\"]*\)\".*/\1/p")
-  if [ -z "$value" ]; then
-    value=$(printf '%s\n' "$issuer" | sed -n "s/.*${field}[[:space:]]*=[[:space:]]*\([^,]*\).*/\1/p")
-  fi
-  printf '%s' "$(printf '%s' "$value" | sed 's/^ *//; s/ *$//')"
+  dn=$(openssl x509 -noout "-$field" -nameopt RFC2253 -in "$cert" | sed "s/^${field}=//")
+  for field in OU O CN; do
+    value=$(get_dn_value "$dn" "$field")
+    if [ -n "$value" ]; then
+      printf '%s' "$value"
+      return
+    fi
+  done
+  printf '%s' "(issuer info unavailable)"
+}
+
+show_cert_key() {
+  local cert="$1"
+  local check_policy="$2"
+
+  openssl x509 -noout -text -in "$cert" | awk -v check_policy="$check_policy" '
+    BEGIN {
+      status = (check_policy == "true") ? "OK" : "SKIP"
+      found_key = "unknown"
+    }
+    /Public-Key:/ {
+      gsub(/^[ \t]+|[ \t]+$/, "", $0)
+      pub_key = $0
+    }
+    /ASN1 OID:/ {
+      found_key = $3
+    }
+    /NIST CURVE:/ {
+      curve = $3
+      if (found_key == "unknown") found_key = curve
+      if (check_policy == "true" && (curve == "P-256" || found_key == "prime256v1")) {
+        status = "NG"
+        ng_key = found_key
+      }
+    }
+    END {
+      display_key = (status == "NG") ? ng_key : found_key
+      if (display_key == "unknown" && pub_key != "") {
+        display_key = pub_key
+      }
+      printf "key: %s [%s]\n", display_key, status
+    }
+  '
 }
 
 ssl() {
   DOMAIN=$1
   printf "SSL check %26s  " $DOMAIN
 
-  # get certificate expiration date
-  NOT_AFTER=$(echo | openssl s_client -connect "$DOMAIN":443 -servername "$DOMAIN" 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+  # get certificate chain once, then use its first certificate for expiration
+  CERTS=$(echo | openssl s_client -connect "$DOMAIN":443 -servername "$DOMAIN" -showcerts 2>/dev/null || true)
+  if [ -z "$CERTS" ]; then
+    echo -e "\e[31m[ERROR] failed to get certificate\e[0m"
+    return 1
+  fi
+
+  CERT_TMPDIR=$(mktemp -d)
+  trap 'rm -rf -- "$CERT_TMPDIR"' EXIT
+  echo "$CERTS" | awk -v dir="$CERT_TMPDIR" '
+    /-----BEGIN CERTIFICATE-----/ {
+      out = sprintf("%s/cert.%d.pem", dir, ++n)
+      in_cert = 1
+    }
+    in_cert {
+      print >> out
+      if (/-----END CERTIFICATE-----/) {
+        close(out)
+        in_cert = 0
+      }
+    }
+  '
+
+  if [ ! -s "$CERT_TMPDIR/cert.1.pem" ]; then
+    echo -e "\e[31m[ERROR] failed to get certificate\e[0m"
+    return 1
+  fi
+
+  NOT_AFTER=$(openssl x509 -noout -enddate -in "$CERT_TMPDIR/cert.1.pem" | cut -d= -f2)
   if [ -z "$NOT_AFTER" ]; then
     echo -e "\e[31m[ERROR] failed to get certificate\e[0m"
     return 1
@@ -39,63 +170,61 @@ ssl() {
     echo -e "Expires: $EXPIRES (\e[32mat ${REMAIN_DAYS} days\e[0m)"
   fi
 
-  # get certificate chain and display intermediate and root CAs (shown on following lines)
-  CERTS=$(echo | openssl s_client -connect "$DOMAIN":443 -servername "$DOMAIN" -showcerts 2>/dev/null)
-  if [ -n "$CERTS" ]; then
-    TMPDIR=$(mktemp -d)
-    echo "$CERTS" | awk -v dir="$TMPDIR" '
-      BEGIN { n=0; out="" }
-      /-----BEGIN CERTIFICATE-----/ { out = sprintf("%s/cert.%d.pem", dir, ++n); print > out; next }
-      /-----END CERTIFICATE-----/ { print >> out; close(out); next }
-      { if (out != "") print >> out }
-    '
-
-    COUNT=$(ls -1 "$TMPDIR" 2>/dev/null | wc -l || true)
-    if [ "$COUNT" -ge 1 ]; then
-      # If server sends multiple certs, treat last as root and others as intermediates
-      if [ "$COUNT" -gt 1 ]; then
-        echo "  Intermediate CAs:"
-        for i in $(seq 2 $COUNT); do
-          ISSUER=$(openssl x509 -noout -issuer -in "$TMPDIR/cert.$i.pem" | sed 's/^issuer=//')
-          OU=$(get_dn_value "$ISSUER" OU)
-          if [ -n "$OU" ]; then
-            echo "    $OU"
-          else
-            O=$(get_dn_value "$ISSUER" O)
-            if [ -n "$O" ]; then
-              echo "    $O"
-            else
-              CN=$(get_dn_value "$ISSUER" CN)
-              if [ -n "$CN" ]; then
-                echo "    $CN"
-              else
-                echo "    (issuer info unavailable)"
-              fi
-            fi
-          fi
-        done
-      fi
-      echo "  Root CA:"
-      ISSUER=$(openssl x509 -noout -issuer -in "$TMPDIR/cert.$COUNT.pem" | sed 's/^issuer=//')
-      OU=$(get_dn_value "$ISSUER" OU)
-      if [ -n "$OU" ]; then
-        echo "    $OU"
+  # display intermediate and root CAs (shown on following lines)
+  COUNT=$(ls -1 "$CERT_TMPDIR" 2>/dev/null | wc -l || true)
+  if [ "$COUNT" -ge 1 ]; then
+    local -a CERT_KEYS
+    CHAIN_STATUS=UNKNOWN
+    if [ "$COUNT" -ge 2 ]; then
+      CHAIN_STATUS=OK
+    fi
+    for ((i = 1; i <= COUNT; i++)); do
+      if [ "$i" -eq 1 ]; then
+        CERT_KEYS[$i]=$(show_cert_key "$CERT_TMPDIR/cert.$i.pem" false)
       else
-        O=$(get_dn_value "$ISSUER" O)
-        if [ -n "$O" ]; then
-          echo "    $O"
-        else
-          CN=$(get_dn_value "$ISSUER" CN)
-          if [ -n "$CN" ]; then
-            echo "    $CN"
-          else
-            echo "    (issuer info unavailable)"
-          fi
+        CERT_KEYS[$i]=$(show_cert_key "$CERT_TMPDIR/cert.$i.pem" true)
+        if [[ "${CERT_KEYS[$i]}" == *"[NG]"* ]]; then
+          CHAIN_STATUS=NG
         fi
+      fi
+    done
+
+    ROOT_SENT=false
+    if [ "$COUNT" -ge 2 ]; then
+      LAST_SUBJECT=$(openssl x509 -noout -subject -nameopt RFC2253 -in "$CERT_TMPDIR/cert.$COUNT.pem" | sed 's/^subject=//')
+      LAST_ISSUER=$(openssl x509 -noout -issuer -nameopt RFC2253 -in "$CERT_TMPDIR/cert.$COUNT.pem" | sed 's/^issuer=//')
+      if [ "$LAST_SUBJECT" = "$LAST_ISSUER" ]; then
+        ROOT_SENT=true
       fi
     fi
 
-    rm -rf "$TMPDIR"
+    echo "  Server:"
+    echo "    ${CERT_KEYS[1]}"
+    echo "  Intermediate CAs:"
+    INTERMEDIATE_END=$COUNT
+    if [ "$ROOT_SENT" = true ]; then
+      INTERMEDIATE_END=$((COUNT - 1))
+    fi
+    if [ "$INTERMEDIATE_END" -ge 2 ]; then
+      for ((i = 2; i <= INTERMEDIATE_END; i++)); do
+        CA_NAME=$(get_cert_name "$CERT_TMPDIR/cert.$i.pem" subject)
+        echo "    $CA_NAME"
+        echo "      ${CERT_KEYS[$i]}"
+      done
+    else
+      echo "    (none sent)"
+    fi
+
+    echo "  Root CA:"
+    if [ "$ROOT_SENT" = true ]; then
+      ROOT_NAME=$(get_cert_name "$CERT_TMPDIR/cert.$COUNT.pem" subject)
+      echo "    $ROOT_NAME"
+      echo "      ${CERT_KEYS[$COUNT]}"
+    else
+      ROOT_NAME=$(get_cert_name "$CERT_TMPDIR/cert.$COUNT.pem" issuer)
+      echo "    $ROOT_NAME (certificate not sent; key unavailable)"
+    fi
+    echo "  Chain result: [$CHAIN_STATUS]"
   fi
 }
 
