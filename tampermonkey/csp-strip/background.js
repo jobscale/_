@@ -35,7 +35,10 @@ const self = {
       return false;
     }
     logger.info('[background]', `Fetching router title for address: ${message.address}`, formatTimestamp());
-    fetch(`http://${message.address}`, { signal: AbortSignal.timeout(500) })
+    fetch(`http://${message.address}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(500),
+    })
     .then(response => {
       if (response.status === 401) {
         return { status: 401, realm: self.getBasicRealm(response) };
