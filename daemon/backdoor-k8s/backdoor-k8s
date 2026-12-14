@@ -52,12 +52,20 @@ cleanZombie() {
   fi
 }
 
+checkConnection() {
+  local ATTEMPT=3
+  while ! nc -vz -w 2 $REM_HOST $REM_PORT > /dev/null 2>&1; do
+    ((ATTEMPT--)) || return 1
+    sleep 5
+  done
+}
+
 whileCheck() {
   cleanZombie
   while true; do
     sleep 60
     nextTime
-    if ! nc -vz -w 2 $REM_HOST $REM_PORT > /dev/null 2>&1; then
+    if ! checkConnection; then
       echo "$(TZ=Asia/Tokyo date -Iseconds) connection failed" 1>&2
       cleanZombie
       continue
