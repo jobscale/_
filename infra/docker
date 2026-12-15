@@ -1,84 +1,17 @@
 #!/usr/bin/env bash
-set -eux
+set -euxo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 
-debian-2022() {
-  apt-get update && apt-get install -y --no-install-recommends \
-    apt-transport-https
-  apt-get update && apt-get install -y --no-install-recommends \
-    software-properties-common ca-certificates gnupg
-
-  echo ${ID,,} ${VERSION_CODENAME}
-  curl -fsSL https://download.docker.com/linux/${ID,,}/gpg | apt-key add -
-  add-apt-repository "deb https://download.docker.com/linux/${ID,,} ${VERSION_CODENAME} stable"
-  apt-get update && apt-get install -y --no-install-recommends \
-    docker-ce
-  echo -- sudo usermod -aG docker \$\(whoami\)
-}
-
-debian-2023() {
-  apt-get update && apt-get install -y --no-install-recommends \
-    apt-transport-https
-  apt-get update && apt-get install -y --no-install-recommends \
-    software-properties-common ca-certificates gnupg
-
-  echo ${ID,,} ${VERSION_CODENAME}
-  curl -fsSL https://download.docker.com/linux/${ID,,}/gpg | gpg --dearmor -o /usr/share/keyrings/docker.gpg
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.gpg] https://download.docker.com/linux/${ID,,} ${VERSION_CODENAME} stable" | tee /etc/apt/sources.list.d/docker-${VERSION_CODENAME}.list > /dev/null
-  apt-get update && apt-get install -y --no-install-recommends \
-    docker-ce
-  echo -- sudo usermod -aG docker \$\(whoami\)
-}
-
-debian-2025() {
-  apt-get update && apt-get install -y --no-install-recommends \
-    apt-transport-https
-  apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates gnupg
-
-  echo ${ID,,} ${VERSION_CODENAME}
-  curl -fsSL https://download.docker.com/linux/${ID,,}/gpg | gpg --dearmor -o /usr/share/keyrings/docker.gpg
-  chmod 644 /usr/share/keyrings/docker.gpg
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.gpg] https://download.docker.com/linux/${ID,,} ${VERSION_CODENAME} stable" | tee /etc/apt/sources.list.d/docker-${VERSION_CODENAME}.list > /dev/null
-  chmod 644 /etc/apt/sources.list.d/docker-${VERSION_CODENAME}.list
-  apt-get update && apt-get install -y --no-install-recommends \
-    docker-ce
-  echo -- sudo usermod -aG docker \$\(whoami\)
+kali-2026() {
+ apt-get update && apt-get install -y --no-install-recommends docker.io
+ systemctl enable docker --now
+ echo -- sudo usermod -aG docker \$\(whoami\)
 }
 
 debian-2026() {
-  curl -sSL https://get.docker.com/ | CHANNEL=stable sh
-  systemctl enable --now docker
-  echo -- sudo usermod -aG docker \$\(whoami\)
-}
-
-ubuntu() {
-  apt-get update && apt-get install -y --no-install-recommends \
-    apt-transport-https
-  apt-get update && apt-get install -y --no-install-recommends \
-    software-properties-common ca-certificates gnupg
-
-  echo ${ID,,} ${VERSION_CODENAME}
-  curl -fsSL https://download.docker.com/linux/${ID,,}/gpg | apt-key add -
-  add-apt-repository "deb https://download.docker.com/linux/${ID,,} ${VERSION_CODENAME} stable"
-  apt-get update && apt-get install -y --no-install-recommends \
-    docker-ce
-  echo -- sudo usermod -aG docker \$\(whoami\)
-}
-
-kali-rolling() {
-  apt-get update && apt-get install -y --no-install-recommends \
-    apt-transport-https
-  apt-get update && apt-get install -y --no-install-recommends \
-    software-properties-common ca-certificates gnupg
-
-  echo ${ID,,} ${VERSION_CODENAME}
-  curl -fsSL https://download.docker.com/linux/ubuntu/gpg | apt-key add -
-  add-apt-repository "deb https://download.docker.com/linux/ubuntu jammy stable"
-  apt-get update
-  apt-get install -y --no-install-recommends \
-    docker-ce
+  curl -fsSL https://get.docker.com/ | CHANNEL=stable sh
+  systemctl enable docker --now
   echo -- sudo usermod -aG docker \$\(whoami\)
 }
 
@@ -90,31 +23,27 @@ main() {
     echo "$(date --rfc-3339=seconds) [INFO] START  docker for $VERSION_CODENAME"
   }
   finish() {
-    echo "$(date --rfc-3339=seconds) [INFO] FINISH docker for $VERSION_CODENAME"
+    local status=$?
+    if (( status == 0 )); then
+      echo "$(date --rfc-3339=seconds) [INFO] FINISH docker for $VERSION_CODENAME"
+    else
+      echo "$(date --rfc-3339=seconds) [FAIL] docker installation failed: $status for $ID $VERSION_CODENAME"
+    fi
   }
   trap 'finish' EXIT
   start
 
-  case "$VERSION_CODENAME" in
-    resolute|trixie)
-      debian-2025
-      ;;
-    bookworm)
-      debian-2023
-      ;;
-    bullseye|buster)
-      debian-2022
-      ;;
-    noble|jammy|focal)
-      ubuntu
-      ;;
-    kali-rolling)
-      kali-rolling
-      ;;
-    *)
-      echo "$(date --rfc-3339=seconds) [FAIL] Unsupported distribution: $VERSION_CODENAME"
-      exit 1
-      ;;
+  case "$ID" in
+  debian|ubuntu)
+    debian-2026
+    ;;
+  kali)
+    kali-2026
+    ;;
+  *)
+    echo "$(date --rfc-3339=seconds) [FAIL] Unsupported distribution: $ID"
+    exit 1
+    ;;
   esac
 }
 

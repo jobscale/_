@@ -7,11 +7,8 @@
 まずはパッケージを更新し、Fail2Ban をインストールしてから、作成した設定ファイルを適切なディレクトリへ配置します。
 
 ```bash
-# パッケージリストの更新
-sudo apt update
-
 # Fail2Banのインストール
-sudo apt install -y fail2ban
+sudo apt update && sudo apt install -y fail2ban
 
 # 設定ファイル (jail.local) を設定ディレクトリへコピー
 # ※ /etc/fail2ban/jail.local として配置されます
