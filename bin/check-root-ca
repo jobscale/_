@@ -1,0 +1,34 @@
+node --use-system-ca - <<'JS'
+const tls = require('tls');
+const { X509Certificate } = require('crypto');
+
+for (const type of ['bundled', 'system']) {
+  const certs = tls.getCACertificates(type);
+  const found = new Map();
+
+  for (const pem of certs) {
+    const cert = new X509Certificate(pem);
+    const key = cert.publicKey;
+
+    if (
+      key.asymmetricKeyType === 'ec' &&
+      key.asymmetricKeyDetails?.namedCurve === 'prime256v1'
+    ) {
+      const fp = cert.fingerprint256;
+      const entry = found.get(fp) || {
+        subject: cert.subject.replace(/\n/g, ', '),
+        count: 0
+      };
+
+      entry.count++;
+      found.set(fp, entry);
+    }
+  }
+
+  console.log(`\n${type}`);
+  for (const [fp, entry] of found) {
+    console.log(`${entry.count}件: ${entry.subject}`);
+    console.log(`  SHA256: ${fp}`);
+  }
+}
+JS
