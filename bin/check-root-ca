@@ -1,6 +1,7 @@
-node --use-system-ca - <<'JS'
-const tls = require('tls');
-const { X509Certificate } = require('crypto');
+#!/usr/bin/env node
+
+import tls from 'tls';
+import { X509Certificate } from 'crypto';
 
 for (const type of ['bundled', 'system']) {
   const certs = tls.getCACertificates(type);
@@ -9,26 +10,35 @@ for (const type of ['bundled', 'system']) {
   for (const pem of certs) {
     const cert = new X509Certificate(pem);
     const key = cert.publicKey;
-
-    if (
-      key.asymmetricKeyType === 'ec' &&
-      key.asymmetricKeyDetails?.namedCurve === 'prime256v1'
-    ) {
-      const fp = cert.fingerprint256;
-      const entry = found.get(fp) || {
-        subject: cert.subject.replace(/\n/g, ', '),
-        count: 0
-      };
-
-      entry.count++;
-      found.set(fp, entry);
-    }
+    const fp = cert.fingerprint256;
+    const entry = found.get(fp) || {
+      subject: cert.subject.replace(/\n/g, ', '),
+      O: cert.subject.split('\n').find((line) => line.startsWith('O='))?.slice(2) ?? '',
+      OU: cert.subject.split('\n').find((line) => line.startsWith('OU='))?.slice(3) ?? '',
+      CN: cert.subject.split('\n').find((line) => line.startsWith('CN='))?.slice(3) ?? '',
+      asymmetricKey: key.asymmetricKeyDetails?.namedCurve ?? `${key.asymmetricKeyType} ${key.asymmetricKeyDetails?.modulusLength ?? ''}`.trim(),
+      count: 0,
+    };
+    entry.Name = entry.CN || entry.OU || entry.O || entry.subject;
+    entry.count++;
+    found.set(fp, entry);
   }
 
   console.log(`\n${type}`);
-  for (const [fp, entry] of found) {
-    console.log(`${entry.count}件: ${entry.subject}`);
-    console.log(`  SHA256: ${fp}`);
-  }
+  const ec = Array.from(found.entries()).filter(
+    ([, entry]) => !entry.asymmetricKey.startsWith('rsa') || entry.CN.match(/(GlobalSign|DigiCert|Entrust|GeoTrust|Go Daddy|Amazon|Microsoft|Symantec|VeriSign)/),
+  );
+  const rsa = Array.from(found.entries()).filter(
+    ([, entry]) => entry.asymmetricKey.startsWith('rsa') && entry.CN.match(/(GlobalSign|DigiCert|Entrust|GeoTrust|Go Daddy|Amazon|Microsoft|Symantec|VeriSign)/),
+  );
+  const filtered = [...ec, ...rsa].sort(([, { Name: NameA}], [, { Name: NameB }]) => NameA.localeCompare(NameB));
+  console.table(Object.fromEntries(filtered.map(([fp, entry]) => [
+    fp.slice(0, 17),
+    {
+      Name: entry.Name,
+      'Asymmetric Key': entry.asymmetricKey,
+      Status: entry.asymmetricKey !== 'prime256v1' ? '-' : 'NG',
+      Count: entry.count,
+    },
+  ])));
 }
-JS
