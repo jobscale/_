@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 # shell dependency GNU bash 5.1.x
-# scp jobscale@172.16.6.77:_/gl/modem_sim_status_check.sh /usr/bin/modem_sim_status_check.sh
-# scp jobscale@172.16.6.77:_/gl/modem_sim_status_monitor /etc/gl_crontabs/crontabs.d/modem_sim_status_monitor
 
 LOCK=/tmp/modem_sim.lock
 LOG=/var/log/modem_sim.log
@@ -9,6 +7,12 @@ ERR=/var/log/modem_sim-error.log
 
 if ! mkdir "$LOCK" 2>/dev/null; then
   echo "$(TZ=GMT-9 date -Iseconds) Already running" >> "$ERR"
+  lock_mtime=$(date +%s -r "$LOCK")
+  now=$(date +%s)
+  if [[ "$lock_mtime" =~ ^[0-9]+$ ]] && (( now - lock_mtime >= 900 )); then
+    rmdir "$LOCK" 2>/dev/null
+    echo "$(TZ=GMT-9 date -Iseconds) The lock file is stale. Attempting to force its deletion." >> "$ERR"
+ fi
   exit 1
 fi
 
