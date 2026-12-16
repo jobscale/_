@@ -2,7 +2,12 @@ awk '/GlobalIp/' /var/log/daemon/backdoor-os.log* |
 sort -k1,1 |
 awk '{
   if ($4 != prev_ip && prev_ip != "") {
-    print last_ts, "(" first_ts ")", prev_ip, cnt
+    last[n] = last_ts
+    first[n] = first_ts
+    ip[n] = prev_ip
+    count[n] = cnt
+    uses[prev_ip]++
+    n++
     cnt = 0
   }
   if ($4 != prev_ip) first_ts = $1
@@ -10,6 +15,22 @@ awk '{
   last_ts = $1
   cnt++
 }
+BEGIN {
+  n = 0
+  cnt = 0
+}
 END {
-  if (prev_ip != "") print last_ts, "(" first_ts ")", prev_ip, cnt
+  if (prev_ip != "") {
+    last[n] = last_ts
+    first[n] = first_ts
+    ip[n] = prev_ip
+    count[n] = cnt
+    uses[prev_ip]++
+    n++
+  }
+  for (i = 0; i < n; i++) {
+    printf "%s (%s) %s %d", last[i], first[i], ip[i], count[i]
+    if (uses[ip[i]] > 1) printf " [dupplicate]"
+    printf "\n"
+  }
 }'
