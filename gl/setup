@@ -1,2 +1,8 @@
 ln -sfn /root/_/gl/modem_sim_status_check.sh /usr/bin/modem_sim_status_check.sh
 ln -sfn /root/_/gl/modem_sim_status_monitor /etc/gl_crontabs/crontabs.d/modem_sim_status_monitor
+
+mkdir -p /overlay/log/modem_sim
+ln -sfn /root/_/gl/logrotate.modem_sim /etc/logrotate.d/modem_sim
+ln -snf /root/_/gl/modem_sim_logrotate /etc/gl_crontabs/crontabs.d/modem_sim_logrotate
+
+/etc/init.d/gl_timer restart

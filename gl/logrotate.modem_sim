@@ -1,0 +1,10 @@
+/var/log/modem_sim.log {
+  hourly
+  rotate 2160
+  olddir /overlay/log/modem_sim
+  dateext
+  dateformat -%Y%m%d%H
+  missingok
+  notifempty
+  copytruncate
+}
