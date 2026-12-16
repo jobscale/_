@@ -7,6 +7,7 @@ logrotate() {
   --memory 64m --shm-size 64m \
   -v /var/lib/docker/containers:/var/lib/docker/containers \
   -v /var/log/daemon:/var/log/daemon \
+  -e "TZ=Asia/Tokyo" \
   -e "LOGS_DIRECTORIES=/var/lib/docker/containers /var/log/daemon /var/log/forward" \
   -e "LOGROTATE_INTERVAL=daily" \
   -e "LOGROTATE_COPIES=90" \
