@@ -1,0 +1,15 @@
+awk '/GlobalIp/' /var/log/daemon/backdoor-os.log* |
+sort -k1,1 |
+awk '{
+  if ($4 != prev_ip && prev_ip != "") {
+    print last_ts, "(" first_ts ")", prev_ip, cnt
+    cnt = 0
+  }
+  if ($4 != prev_ip) first_ts = $1
+  prev_ip = $4
+  last_ts = $1
+  cnt++
+}
+END {
+  if (prev_ip != "") print last_ts, "(" first_ts ")", prev_ip, cnt
+}'
