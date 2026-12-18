@@ -28,6 +28,7 @@ div[class^="FavoriteList"] > div {
   width: 1.2em;
   height: 1.2em;
   cursor: cell;
+  z-index: 42;
 }
 .btn-button {
   cursor: pointer;
