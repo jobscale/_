@@ -28,7 +28,10 @@ div[class^="FavoriteList"] > div {
   width: 1.2em;
   height: 1.2em;
   cursor: cell;
+}
+.btn-close:hover {
   z-index: 42;
+  transform: scale(2.5);
 }
 .btn-button {
   cursor: pointer;

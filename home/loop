@@ -2,15 +2,32 @@ loop() {
   local seconds=
   local step=1
   local useSound=true
-  for i in $@; do
-    if [[ "$i" == "--silent" ]]; then
-      useSound=
-    elif [[ -z "$seconds" ]]; then
-      seconds=$i
-    else
-      step=$i
-    fi
+  for i in "$@"; do
+    case "$i" in
+      -s|--silent)
+        useSound=
+        ;;
+      *)
+        if [[ -z "$seconds" ]]; then
+          seconds=$i
+        else
+          step=$i
+        fi
+        ;;
+    esac
   done
+
+  if [[ ! "$seconds" =~ ^[0-9]+$ || ! "$step" =~ ^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)$ ]]; then
+    printf "Usage: loop <seconds> [step=1..10] [-s|--silent]\n" >&2
+    return 1
+  fi
+
+  step=$(awk -v value="$step" 'BEGIN {
+    value = int(value + 0.5)
+    if (value < 1) value = 1
+    if (value > 10) value = 10
+    print value
+  }')
 
   local duration_ms=$(( seconds * 1000 ))
   local start_time=$(date +%s%3N)
@@ -23,26 +40,25 @@ loop() {
     if [ $left -le 0 ]; then
       break
     fi
-
-    if [[ $step == 1 ]]; then
-      local remaining_sec=$(printf "%d" "$(( left / 1000 + 1 ))")
+    if [[ "$step" -eq 1 ]]; then
+      local remaining_sec
+      remaining_sec=$(printf "%d" "$(( left / 1000 + 1 ))")
       printf "\r%5s " "$remaining_sec"
     else
-      local remaining_sec=$(printf "%.2f" "$(echo "$left / 1000" | bc -l)")
+      local remaining_sec
+      remaining_sec=$(printf "%.2f" "$(echo "$left / 1000" | bc -l)")
       printf "\r%8s " "$remaining_sec"
     fi
-
-    # nextTick = ceil((left % 1000) % tick) || tick
     local mod1=$(( left % 1000 ))
     local mod2=$(( mod1 % tick_ms ))
     local next_tick=$(( mod2 > 0 ? mod2 : tick_ms ))
-    sleep $(printf "%.3f" "$(echo "$next_tick / 1000" | bc -l)")
+    sleep "$(printf "%.3f" "$(echo "$next_tick / 1000" | bc -l)")"
   done
 
-  local actual_elapsed=$(printf "%.3f" "$(echo "($(date +%s%3N) - $start_time) / 1000" | bc -l)")
+  local actual_elapsed
+  actual_elapsed=$(printf "%.3f" "$(echo "($(date +%s%3N) - $start_time) / 1000" | bc -l)")
   printf "\r%5s    (%s)\n" "0" "$actual_elapsed"
-
-  if [[ ! -z "$useSound" ]] && which ffplay > /dev/null; then
-    ffplay -nodisp -autoexit -ss 0 -t 2 "$HOME/_/quest/sand.mp3" > /dev/null 2>&1
+  if [[ -n "$useSound" ]] && command -v ffplay > /dev/null; then
+      ffplay -nodisp -autoexit -ss 0 -t 2 "$HOME/_/quest/sand.mp3" > /dev/null 2>&1
   fi
 }
