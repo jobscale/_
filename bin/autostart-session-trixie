@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -eu
+
+adjust-window() {
+  sleep 2
+  ~/_/x-window/adjust-window $@
+}
+
+work-time() {
+  sleep 6
+  dash -c "exec >/dev/null 2>&1; setsid google-chrome --incognito 'https://teams.cloud.microsoft' &"
+  adjust-window
+}
+
+office() {
+  sleep 36
+  $HOME/bin/wait-of-busy
+  google-chrome --app-id=ompifgpmddkgmclendfeacglnodjjndh
+  adjust-window 68
+  google-chrome --app-id=eoficlgicibekocmfdomjbfnjmehnhcd
+  adjust-window 68
+}
+
+check-audio() {
+  sleep 36
+  $HOME/bin/wait-of-busy
+  . ~/bin/autostart-session-check-audio
+}
+
+main() {
+  work-time
+  check-audio
+  office
+}
+
+main
