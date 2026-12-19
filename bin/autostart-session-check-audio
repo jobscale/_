@@ -18,7 +18,7 @@ check-audio() {
 
   sleep 6
   $HOME/bin/wait-of-busy
-  dash -c "exec >/dev/null 2>&1; setsid ffplay -nodisp -autoexit -ss 0.1 -t 30 ~/_/mp3/butterfly.mp3 &"
+  dash -c "exec >/dev/null 2>&1; setsid ffplay -nodisp -autoexit -ss 0.1 -t 3.5 ~/_/mp3/butterfly.mp3 &"
   sleep 36
 }
 
