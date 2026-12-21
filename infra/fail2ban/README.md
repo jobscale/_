@@ -10,9 +10,10 @@
 # Fail2Banのインストール
 sudo apt update && sudo apt install -y fail2ban
 
-# 設定ファイル (jail.local) を設定ディレクトリへコピー
+# 設定ファイル (jail.local) を設定
 # ※ /etc/fail2ban/jail.local として配置されます
-sudo cp *.local /etc/fail2ban/
+sudo ln -sfn $PWD/fail2ban.local /etc/fail2ban/
+sudo ln -sfn $PWD/jail.local /etc/fail2ban/
 ```
 
 ## 2. 設定の適用
@@ -23,8 +24,8 @@ sudo cp *.local /etc/fail2ban/
 # 設定の変更を読み込み
 sudo fail2ban-client reload
 
-# サービスを再起動して確実に反映
-sudo systemctl restart fail2ban
+# サービスを確認
+sudo systemctl status fail2ban
 ```
 
 ## 3. ステータス確認
@@ -32,8 +33,12 @@ sudo systemctl restart fail2ban
 各 Jail（監視ルール）が正しく動作しているか確認します。
 
 ```bash
+# 設定の確認
+sudo fail2ban-client status
+
 # SSH監視ルールの確認
 sudo fail2ban-client status sshd
+sudo fail2ban-client status sshd-aggressive
 
 # 常習犯（recidive）監視ルールの確認
 sudo fail2ban-client status recidive
