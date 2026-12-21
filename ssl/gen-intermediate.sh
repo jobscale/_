@@ -7,6 +7,11 @@ mkdir -p $DIR
 
 # ルート証明書を生成
 generate_rootCA() {
+  if [ -f "$DIR/rootCA.key" ]; then
+    echo "Error: rootCA.key already exists. Aborting to prevent overwrite."
+    exit 1
+  fi
+
   # ECC鍵 (NIST P-256) を生成
   openssl ecparam -name prime256v1 -genkey -noout -out $DIR/rootCA.key
 
@@ -42,6 +47,10 @@ EOF
 # 中間証明書を生成
 generate_intermediateCA() {
   # 中間証明書用ECC鍵を生成
+  if [ -f "$DIR/intermediateCA.key" ]; then
+    echo "Error: intermediateCA.key already exists. Aborting to prevent overwrite."
+    exit 1
+  fi
   openssl ecparam -name prime256v1 -genkey -noout -out $DIR/intermediateCA.key
 
   # 中間証明書の設定ファイル
@@ -93,12 +102,23 @@ generate_client_cert() {
   # クライアント REQUEST を作成
   openssl req -new -key $DIR/client-${serialNumber}.key -out $DIR/client-${serialNumber}.csr -subj "/C=JP/ST=Osaka/L=Osaka/O=Develop/CN=0x${serialNumber}"
 
+  # クライアント証明書用の拡張定義
+  cat <<EOF > $DIR/client-${serialNumber}.ext
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = clientAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+EOF
+
   # クライアント証明書を中間証明書で署名
   openssl x509 -req -in $DIR/client-${serialNumber}.csr -CA $DIR/intermediateCA.pem -CAkey $DIR/intermediateCA.key \
+    -extfile $DIR/client-${serialNumber}.ext \
     -sha256 -days 8000 -set_serial 0x${serialNumber} -out $DIR/client-${serialNumber}.pem
 
   # CSR は key から発行されるので不要
   rm $DIR/client-${serialNumber}.csr
+  rm $DIR/client-${serialNumber}.ext
 
   # 確認
   openssl x509 -in $DIR/client-${serialNumber}.pem -text -noout
@@ -107,7 +127,7 @@ generate_client_cert() {
   openssl verify -CAfile $DIR/chainCA.pem $DIR/client-${serialNumber}.pem
 
   # ブラウザ用に PKCS#12 形式に変換
-  openssl pkcs12 -export \
+  openssl pkcs12 -export -legacy \
     -inkey $DIR/client-${serialNumber}.key -in $DIR/client-${serialNumber}.pem \
     -certfile $DIR/chainCA.pem -out $DIR/client-${serialNumber}.p12
 
