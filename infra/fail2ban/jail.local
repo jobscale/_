@@ -1,19 +1,24 @@
 [DEFAULT]
-bantime = 1d
-findtime = 10m
-maxretry = 3
+action = iptables-allports
 
 [sshd]
 enabled = true
-# port = ssh
-action = iptables-allports
 filter = sshd
-logpath = /var/log/auth.log
+findtime = 10m
+maxretry = 3
+bantime = 1d
+
+[sshd-aggressive]
+enabled = true
+filter = sshd[mode=aggressive]
+findtime = 1m
+maxretry = 10
+bantime = -1
 
 [recidive]
 enabled = true
 filter = recidive
 logpath = /var/log/fail2ban.log
-bantime = -1
 findtime = 1w
 maxretry = 3
+bantime = -1
