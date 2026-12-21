@@ -73,7 +73,7 @@ get_cert_name() {
   local value
 
   dn=$(openssl x509 -noout "-$field" -nameopt RFC2253 -in "$cert" | sed "s/^${field}=//")
-  for field in OU O CN; do
+  for field in CN OU O; do
     value=$(get_dn_value "$dn" "$field")
     if [ -n "$value" ]; then
       printf '%s' "$value"
