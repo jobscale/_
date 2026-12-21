@@ -31,6 +31,7 @@ edge-unified-gateway() {
   local MEMORY=256m
   local PORT=3128
   local BIND=0.0.0.0
+  local MOUNT=
   if [[ "$(uname -n)" == "dark" ]]; then
     MEMORY=512m
     BIND=172.16.6.77
@@ -38,6 +39,7 @@ edge-unified-gateway() {
   if [[ "$(uname -n)" == *"-net" ]]; then
     MEMORY=128m
     PORT=443
+    MOUNT="-v /home/docker/partner/jsx.jp:/home/node/jsx.jp:ro"
     if [[ -z ${TMUX:-} ]]; then return 1; fi
   fi
   docker pull ghcr.io/jobscale/edge-unified-gateway
@@ -46,6 +48,7 @@ edge-unified-gateway() {
   --memory $MEMORY --shm-size $MEMORY \
   -p ${BIND}:53:53 -p ${BIND}:53:53/udp \
   -p ${BIND}:$PORT:3128 -p ${BIND}:3443:3443 \
+  $MOUNT \
   -d ghcr.io/jobscale/edge-unified-gateway
 }
 
