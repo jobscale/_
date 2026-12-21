@@ -11,7 +11,7 @@ adjust-window() {
   read -r WIDTH HEIGHT _ < <(xdotool getdisplaygeometry)
   top=$(( additional / -2 ))
   [[ $(uname -n) == 'bookworm' ]] && top=$(( 272 ))
-  [[ $(uname -n) == 'trixie' ]] && top=$(( 272 ))
+  [[ $(uname -n) == 'trixie' ]] && top=$(( 280 ))
   height=$(( HEIGHT + additional - top ))
   left=$(( additional / -2 ))
   width=$(( WIDTH + additional ))
