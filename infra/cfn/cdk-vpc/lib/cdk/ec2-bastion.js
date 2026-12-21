@@ -9,7 +9,7 @@ export const ec2Bastion = stack => {
     type: 'AWS::EC2::PrefixList',
     properties: {
       AddressFamily: 'IPv4',
-      MaxEntries: 12,
+      MaxEntries: 11,
       PrefixListName: `${stack.stackName}-internal-prefix-list`,
       Entries: [
         { Cidr: '27.253.128.0/17' },
@@ -30,8 +30,9 @@ export const ec2Bastion = stack => {
   });
 
   internalSG.addIngressRule(ec2.Peer.prefixList(internalPrefixListId), ec2.Port.tcp(123), 'NTP TCP');
-  internalSG.addIngressRule(ec2.Peer.prefixList(internalPrefixListId), ec2.Port.udp(123), 'NTP UDP');
   internalSG.addIngressRule(ec2.Peer.prefixList(internalPrefixListId), ec2.Port.tcp(3128), 'Proxy');
+  internalSG.addIngressRule(ec2.Peer.prefixList(internalPrefixListId), ec2.Port.tcp(80), 'HTTP');
+  internalSG.addIngressRule(ec2.Peer.prefixList(internalPrefixListId), ec2.Port.tcp(443), 'HTTPS');
   internalSG.addIngressRule(internalSG, ec2.Port.allTraffic(), 'Self');
 
   const publicSG = new ec2.SecurityGroup(stack, 'PublicSG', {
@@ -44,8 +45,6 @@ export const ec2Bastion = stack => {
   publicSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(25), 'SMTP');
   publicSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(53), 'DNS TCP');
   publicSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.udp(53), 'DNS UDP');
-  publicSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(80), 'HTTP');
-  publicSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443), 'HTTPS');
   publicSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.udp(500), 'IPSec');
   publicSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.udp(4500), 'IPSec NAT-T');
   publicSG.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(2022), 'SSH Alt');
