@@ -43,3 +43,11 @@ sudo fail2ban-client status sshd-aggressive
 # 常習犯（recidive）監視ルールの確認
 sudo fail2ban-client status recidive
 ```
+
+```bash
+# 全部確認
+for i in sshd sshd-aggressive recidive; do
+  echo "[$i]"
+  sudo fail2ban-client status $i
+done
+```
