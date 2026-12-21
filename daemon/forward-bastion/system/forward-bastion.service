@@ -1,0 +1,18 @@
+[Unit]
+Description=forward-bastion Daemon
+After=network.target
+
+[Service]
+Type=simple
+User=jobscale
+ExecStart=/opt/_/daemon/forward-bastion/forward-bastion
+Restart=always
+RestartSec=5s
+RuntimeDirectory=daemon
+StateDirectory=daemon
+LogsDirectory=daemon
+StandardOutput=append:/var/log/daemon/forward-bastion.log
+StandardError=append:/var/log/daemon/forward-bastion_error.log
+
+[Install]
+WantedBy=multi-user.target

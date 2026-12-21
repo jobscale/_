@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+
+REM_CAPTION="forward-bastion"
+REM_CMD="ssh -N -T mac-bastion-for"
+REM_HOST="os.jsx.jp"
+PROXY_HOST="proxy.a.jsx.jp"
+PROXY_PORT="8080"
+HEALTH_PROXY="http://$PROXY_HOST:$PROXY_PORT"
+HEALTH_URL="https://inet-ip.info/ip"
+
+TICK_FILE="/tmp/tick-bastion"
+
+updateNextTick() {
+  (
+    flock -x 200
+    printf '%s\n' $(( $(date +%s) + 10 )) > "$TICK_FILE"
+  ) 200>"$TICK_FILE"
+}
+
+clearTick() {
+  (
+    flock -x 200
+    : > "$TICK_FILE"
+  ) 200>"$TICK_FILE"
+}
+
+getNextTick() {
+  # The INFINITE if without TICK_FILE
+  [[ -f "$TICK_FILE" ]] || { echo 9223372036854775807; return; }
+  (
+    flock -s 200
+    [[ -s "$TICK_FILE" ]] && cat "$TICK_FILE" || echo 9223372036854775807
+  ) 200<"$TICK_FILE"
+}
+
+nextTime() {
+  while [[ $(getNextTick) -ge $(date +%s) ]]; do
+    sleep 1
+  done
+}
+
+cleanZombie() {
+  local PID=$(pgrep -f "$REM_CMD")
+  if [[ ! -z "$PID" ]]; then
+    echo "$(TZ=Asia/Tokyo date -Iseconds) process killing $PID" 1>&2
+    kill $PID
+  else
+    echo "$(TZ=Asia/Tokyo date -Iseconds) ssh process notfound" 1>&2
+  fi
+}
+
+checkConnection() {
+  local ATTEMPT=3
+  while ! nc -vz -w 2 $PROXY_HOST $PROXY_PORT > /dev/null 2>&1; do
+    ((ATTEMPT--)) || return 1
+    echo "$(TZ=Asia/Tokyo date -Iseconds) check connection attempt ${ATTEMPT}" 1>&2
+    sleep 5
+  done
+}
+
+whileCheck() {
+  cleanZombie
+  while true; do
+    sleep 60
+    nextTime
+    if ! checkConnection; then
+      echo "$(TZ=Asia/Tokyo date -Iseconds) connection failed" 1>&2
+      cleanZombie
+      continue
+    fi
+    if ! https_proxy="$HEALTH_PROXY" timeout 10 curl -s -I "$HEALTH_URL" > /dev/null 2>&1; then
+      echo "$(TZ=Asia/Tokyo date -Iseconds) hangup failed" 1>&2
+      cleanZombie
+      continue
+    fi
+  done
+}
+
+waitForPort() {
+  updateNextTick
+}
+
+showGlobal() {
+  LIST=(
+    https://inet-ip.info/ip
+    https://ifconfig.me/ip
+    https://ipinfo.io/ip
+    https://ifconfig.io/ip
+    https://www.ugtop.com
+  )
+  local start=$(date +%s%3N)
+  for i in "${LIST[@]}"; do
+    curl -s $i | grep -oP '\d+\.\d+\.\d+\.\d+' | head -1
+  done | sort -u | while read gip; do
+    local end=$(date +%s%3N)
+    local latency=$((end - start))
+    echo "$(TZ=GMT-9 date -Iseconds) OK GlobalIp $gip ($latency ms)"
+  done
+}
+
+waitForResolver() {
+  clearTick
+  while true; do
+    local REMOTE=$(dig +short $REM_HOST)
+    if [[ ! -z "$REMOTE" ]]; then
+      break
+    fi
+    echo "$(TZ=Asia/Tokyo date -Iseconds) DNS resolve failed" 1>&2
+    sleep 300
+  done
+  PRINT="$REM_CAPTION - ${REMOTE} from $(uname -n) in $(TZ=Asia/Tokyo date -Iseconds)"
+  echo "$PRINT"
+  CHANNEL=infra timeout 10 $HOME/bin/post-slack "$PRINT"
+  # Carrier Grade Network Address Translator
+  showGlobal
+}
+
+{
+  echo "$(TZ=Asia/Tokyo date -Iseconds) SSH start pipe"
+  echo "$(TZ=Asia/Tokyo date -Iseconds) SSH start pipe" 1>&2
+  sleep 10 # wait for resolver
+  whileCheck &
+  while true; do
+    waitForResolver
+    # ssh-keygen -f "$HOME/.ssh/known_hosts" -R "$REM_HOST" > /dev/null 2>&1
+    waitForPort
+    $REM_CMD
+    echo "$(TZ=Asia/Tokyo date -Iseconds) SSH broken pipe" 1>&2
+    nextTime
+    waitForPort
+  done
+}
