@@ -118,11 +118,12 @@ show_cert_key() {
 }
 
 ssl() {
-  DOMAIN=$1
+  local DOMAIN=$1
+  local PORT=${2:-443}
   printf "SSL check %26s  " $DOMAIN
 
   # get certificate chain once, then use its first certificate for expiration
-  CERTS=$(echo | openssl s_client -connect "$DOMAIN":443 -servername "$DOMAIN" -showcerts 2>/dev/null || true)
+  CERTS=$(echo | openssl s_client -connect "${DOMAIN}:${PORT}" -servername "$DOMAIN" -showcerts 2>/dev/null || true)
   if [ -z "$CERTS" ]; then
     echo -e "\e[31m[ERROR] failed to get certificate\e[0m"
     return 1
@@ -228,8 +229,8 @@ ssl() {
   fi
 }
 
-if [[ -z "$@" ]]; then
-  echo "Usage: check-ssl <domain>"
+if [[ $# -eq 0 ]]; then
+  echo "Usage: check-ssl <domain> [port]"
   exit 1
 fi
-ssl $@
+ssl "$1" "${2:-443}"
