@@ -8,7 +8,10 @@ const execDir = dirname(fileURLToPath(import.meta.url));
 
 export const localForward = async () => {
   const files = {
-    config: path.resolve(execDir, 'config-local.json'),
+    config: [
+      path.resolve(execDir, 'custom-config-local.json'),
+      path.resolve(execDir, 'config-local.json'),
+    ].find(file => fs.existsSync(file)),
     proxyCommand: path.resolve(execDir, 'proxy-command.txt'),
   };
   const { hostConfig, forwardings } = JSON.parse(fs.readFileSync(files.config, 'utf-8'));
