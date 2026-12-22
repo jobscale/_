@@ -3,6 +3,13 @@ docker rm -f node-aws >/dev/null 2>&1
 NAMESERVER=172.20.100.30
 NAMESERVER=9.9.9.9
 
+# スクリプト自身のディレクトリ（絶対パス）を取得
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# 同じディレクトリにある環境ファイルを読み込む
+if [[ -f "${SCRIPT_DIR}/custom.env" ]]; then
+  source "${SCRIPT_DIR}/custom.env"
+fi
+
 docker run --init --name node-aws --restart=always -p 2022:22 \
 --dns $NAMESERVER \
 --hostname harbin.jsx.jp \
