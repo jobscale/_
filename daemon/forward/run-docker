@@ -1,7 +1,7 @@
 docker pull ghcr.io/jobscale/node-aws
 docker rm -f node-aws >/dev/null 2>&1
 NAMESERVER=172.20.100.30
-NAMESERVER=8.8.8.8
+NAMESERVER=9.9.9.9
 
 docker run --init --name node-aws --restart=always -p 2022:22 \
 --dns $NAMESERVER \

@@ -2,9 +2,17 @@
 
 REM_CAPTION="port-nodejs"
 REM_CMD="node _/daemon/port-nodejs/port-forwarding/index.js"
+REM_SSH=us
 REM_HOST=us.jsx.jp
 REM_PORT=3022
 TICK_FILE="/tmp/tick-nodejs"
+
+# スクリプト自身のディレクトリ（絶対パス）を取得
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# 同じディレクトリにある環境ファイルを読み込む
+if [[ -f "${SCRIPT_DIR}/custom.env" ]]; then
+  source "${SCRIPT_DIR}/custom.env"
+fi
 
 updateNextTick() {
   (
