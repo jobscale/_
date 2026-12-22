@@ -9,12 +9,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "${SCRIPT_DIR}/custom.env" ]]; then
   source "${SCRIPT_DIR}/custom.env"
 fi
+ROOT_DIR="$(cd $SCRIPT_DIR/../.. && pwd)"
 
 docker run --init --name node-aws --restart=always -p 2022:22 \
 --dns $NAMESERVER \
 --hostname harbin.jsx.jp \
 -v ~/.ssh:/home/node/.ssh \
--v /opt/_:/home/node/_ \
+-v $ROOT_DIR/_:/home/node/_ \
 --entrypoint /home/node/_/daemon/forward/entrypoint.sh \
 -d ghcr.io/jobscale/node-aws
 
