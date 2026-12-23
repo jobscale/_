@@ -2,8 +2,11 @@
   "label": "ubuntu-osaka",
   "region": "jp-osa",
   "type": "g6-nanode-1",
-  "image": "linode/ubuntu24.04",
+  "image": "linode/ubuntu26.04",
   "interface_generation": "linode",
-  "firewall_id": {{fw-id-placeholder}},
+  "interfaces": [{
+    "public": {},
+    "firewall_id": {{fw-id-placeholder}}
+  }],
   "authorized_users": ["{{username-placeholder}}"]
 }

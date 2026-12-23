@@ -5,4 +5,5 @@ linode linodes create --raw-body "$(
 
 loop.js -s 5
 
-linode linodes list --format id,label,region,type,status,ipv4
+linode linodes list --format id,label,region,type,status,ipv4,interface_generation
+echo "linode linodes list --format id,label,region,type,status,ipv4,interface_generation"
