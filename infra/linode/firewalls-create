@@ -1,0 +1,1 @@
+linode firewalls create --raw-body "$(cat firewall.json)"
