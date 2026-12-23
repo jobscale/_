@@ -201,6 +201,7 @@ ssl() {
 
     echo "  Server:"
     echo "    ${CERT_KEYS[1]}"
+    echo "    $(openssl x509 -noout -fingerprint -sha256 -in "$CERT_TMPDIR/cert.1.pem" | sed 's/^[^=]*Fingerprint=/sha256: /')"
     echo "  Intermediate CAs:"
     INTERMEDIATE_END=$COUNT
     if [ "$ROOT_SENT" = true ]; then
