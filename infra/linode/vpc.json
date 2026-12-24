@@ -1,0 +1,9 @@
+{
+  "label": "vpc-osaka",
+  "region": "jp-osa",
+  "description": "Osaka VPC",
+  "subnets": [{
+    "label": "subnet-default",
+    "ipv4": "10.0.0.0/24"
+  }]
+}

@@ -1,0 +1,3 @@
+linode vpcs create --raw-body "$(cat vpc.json)"
+
+linode vpcs list --format id,label,region,subnets,vpc_type
