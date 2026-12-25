@@ -26,10 +26,25 @@ view() {
   done
 }
 
-if [ "${1:-}" = view ]; then
-  view
-  exit 0
-fi
+destroy() {
+  LINODE_ID="$(linode linodes list --label "${LINODE_LABEL}" --text --no-headers --format id)"
+  FW_ID="$(linode firewalls list --label "${FW_LABEL}" --text --no-headers --format id)"
+  VPC_ID="$(linode vpcs list --label "${VPC_LABEL}" --text --no-headers --format id)"
+  [ -z "${LINODE_ID}" ] || linode linodes delete "${LINODE_ID}"
+  [ -z "${FW_ID}" ] || linode firewalls delete "${FW_ID}"
+  [ -z "${VPC_ID}" ] || linode vpcs delete "${VPC_ID}"
+}
+
+update_rule() {
+  FW_ID="$(linode firewalls list --label "${FW_LABEL}" --text --no-headers --format id)"
+  linode firewalls rules-update "${FW_ID}" --raw-body "$(jq '.rules' firewall.json)"
+}
+
+case "${1:-}" in
+  update-rule) update_rule; exit 0 ;;
+  view) view; exit 0 ;;
+  destroy) destroy; exit 0 ;;
+esac
 
 # create vpcs
 VPC_ID="$(
