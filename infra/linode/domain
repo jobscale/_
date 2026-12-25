@@ -1,0 +1,4 @@
+domain upsert jsx.jp a os.jsx.jp 172.234.92.108 --no-proxied
+domain upsert jsx.jp a us.jsx.jp 172.234.92.108 --no-proxied
+domain upsert jsx.jp a os.in.jsx.jp 10.0.0.2 --no-proxied
+domain upsert jsx.jp a us.in.jsx.jp 10.0.0.2 --no-proxied
