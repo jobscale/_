@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -eu
+
+cd "$(dirname "$0")"
+
+ENV=${ENV:-green}
+REGION="${REGION:-jp-osa}"
+VPC_LABEL="${VPC_LABEL:-${ENV}-vpc}"
+SUBNET_LABEL="${SUBNET_LABEL:-${ENV}-subnet}"
+SUBNET_IPV4="${SUBNET_IPV4:-10.0.0.0/24}"
+FW_LABEL="${FW_LABEL:-${ENV}-fw}"
+LINODE_LABEL="${LINODE_LABEL:-${ENV}-ubuntu}"
+LINODE_TYPE="${LINODE_TYPE:-g6-nanode-1}"
+LINODE_IMAGE="${LINODE_IMAGE:-linode/ubuntu26.04}"
+
+# create vpcs
+VPC_ID="$(
+  sed -e "s|{{vpc-label-placeholder}}|${VPC_LABEL}|g" \
+      -e "s|{{region-placeholder}}|${REGION}|g" \
+      -e "s|{{subnet-label-placeholder}}|${SUBNET_LABEL}|g" \
+      -e "s|{{subnet-ipv4-placeholder}}|${SUBNET_IPV4}|g" vpc.json \
+  | linode vpcs create --raw-body "$(cat)" --text --no-headers --format id
+)"
+SUBNET_ID="$(linode vpcs subnets-list "${VPC_ID}" --text --no-headers --format id | head -n1)"
+
+# create firewalls
+FW_ID="$(
+  sed -e "s|{{fw-label-placeholder}}|${FW_LABEL}|g" firewall.json \
+  | linode firewalls create --raw-body "$(cat)" --text --no-headers --format id
+)"
+
+# create linodes (public + vpc subnet interface, both guarded by the firewall)
+USERNAME="$(linode profile view --no-headers --text --format username)"
+linode linodes create --raw-body "$(
+  sed -e "s|{{linode-label-placeholder}}|${LINODE_LABEL}|g" \
+      -e "s|{{region-placeholder}}|${REGION}|g" \
+      -e "s|{{type-placeholder}}|${LINODE_TYPE}|g" \
+      -e "s|{{image-placeholder}}|${LINODE_IMAGE}|g" \
+      -e "s|{{fw-id-placeholder}}|${FW_ID}|g" \
+      -e "s|{{subnet-id-placeholder}}|${SUBNET_ID}|g" \
+      -e "s|{{username-placeholder}}|${USERNAME}|g" linode.json
+)"
+
+linode vpcs list --format id,label,region,subnets,vpc_type
+linode firewalls list --format id,label,status
+linode linodes list --format id,label,region,type,status,ipv4,interface_generation

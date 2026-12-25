@@ -1,9 +1,9 @@
 {
-  "label": "vpc-osaka",
-  "region": "jp-osa",
-  "description": "Osaka VPC",
+  "label": "{{vpc-label-placeholder}}",
+  "region": "{{region-placeholder}}",
+  "description": "{{vpc-label-placeholder}}",
   "subnets": [{
-    "label": "subnet-default",
-    "ipv4": "10.0.0.0/24"
+    "label": "{{subnet-label-placeholder}}",
+    "ipv4": "{{subnet-ipv4-placeholder}}"
   }]
 }

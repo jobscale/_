@@ -1,5 +1,5 @@
 {
-  "label": "standard",
+  "label": "{{fw-label-placeholder}}",
   "rules": {
     "inbound_policy": "DROP",
     "outbound_policy": "ACCEPT",

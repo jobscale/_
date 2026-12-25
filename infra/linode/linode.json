@@ -1,11 +1,16 @@
 {
-  "label": "ubuntu-osaka",
-  "region": "jp-osa",
-  "type": "g6-nanode-1",
-  "image": "linode/ubuntu26.04",
+  "label": "{{linode-label-placeholder}}",
+  "region": "{{region-placeholder}}",
+  "type": "{{type-placeholder}}",
+  "image": "{{image-placeholder}}",
   "interface_generation": "linode",
   "interfaces": [{
     "public": {},
+    "firewall_id": {{fw-id-placeholder}}
+  }, {
+    "vpc": {
+      "subnet_id": {{subnet-id-placeholder}}
+    },
     "firewall_id": {{fw-id-placeholder}}
   }],
   "authorized_users": ["{{username-placeholder}}"]
