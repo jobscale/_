@@ -3,133 +3,50 @@
   "rules": {
     "inbound_policy": "DROP",
     "outbound_policy": "ACCEPT",
-    "inbound": [
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "0.0.0.0/0"
-          ]
-        },
-        "description": "Accept inbound SSH",
-        "label": "accept-inbound-ssh",
-        "ports": "22",
-        "protocol": "TCP"
+    "inbound": [{
+      "action": "ACCEPT",
+      "addresses": {
+        "ipv4": ["0.0.0.0/0"]
       },
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "0.0.0.0/0"
-          ]
-        },
-        "description": "Accept inbound ICMP",
-        "label": "accept-inbound-icmp",
-        "protocol": "ICMP"
+      "description": "Accept inbound ICMP",
+      "label": "accept-inbound-ICMP",
+      "protocol": "ICMP"
+    }, {
+      "action": "ACCEPT",
+      "addresses": {
+        "ipv4": ["0.0.0.0/0"]
       },
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "211.7.96.0/19",
-            "210.157.192.0/19",
-            "133.106.0.0/16",
-            "27.253.128.0/17",
-            "175.179.172.193/32"
-          ]
-        },
-        "label": "accept-inbound-HTTPS",
-        "ports": "443",
-        "protocol": "TCP"
+      "description": "Accept inbound TCP",
+      "label": "accept-inbound-TCP",
+      "ports": "22, 53, 2022-2033",
+      "protocol": "TCP"
+    }, {
+      "action": "ACCEPT",
+      "addresses": {
+        "ipv4": [
+          "0.0.0.0/0"
+        ]
       },
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "211.7.96.0/19",
-            "210.157.192.0/19",
-            "133.106.0.0/16",
-            "27.253.128.0/17",
-            "175.179.172.193/32"
-          ]
-        },
-        "label": "accept-inbound-HTTP",
-        "ports": "80",
-        "protocol": "TCP"
+      "description": "Accept inbound UDP",
+      "label": "accept-inbound-UDP",
+      "ports": "53, 500, 4500",
+      "protocol": "UDP"
+    }, {
+      "action": "ACCEPT",
+      "addresses": {
+        "ipv4": [
+          "211.7.96.0/19",
+          "210.157.192.0/19",
+          "133.106.0.0/16",
+          "27.253.128.0/17",
+          "175.179.172.193/32"
+        ]
       },
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "211.7.96.0/19",
-            "210.157.192.0/19",
-            "133.106.0.0/16",
-            "27.253.128.0/17",
-            "175.179.172.193/32"
-          ]
-        },
-        "label": "accept-inbound-NTP",
-        "ports": "123",
-        "protocol": "TCP"
-      },
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "0.0.0.0/0"
-          ]
-        },
-        "label": "accept-inbound-DNS",
-        "ports": "53",
-        "protocol": "TCP"
-      },
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "0.0.0.0/0"
-          ]
-        },
-        "label": "accept-inbound-DNS",
-        "ports": "53",
-        "protocol": "UDP"
-      },
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "0.0.0.0/0"
-          ]
-        },
-        "label": "accept-inbound-SSH-ALT",
-        "ports": "2022",
-        "protocol": "TCP"
-      },
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "0.0.0.0/0"
-          ]
-        },
-        "description": "IPSec",
-        "label": "accept-inbound-IPSec",
-        "ports": "500",
-        "protocol": "UDP"
-      },
-      {
-        "action": "ACCEPT",
-        "addresses": {
-          "ipv4": [
-            "0.0.0.0/0"
-          ]
-        },
-        "description": "IPSec NAT-T",
-        "label": "accept-inbound-IPSec-NAT-T",
-        "ports": "4500",
-        "protocol": "UDP"
-      }
-    ],
+      "description": "Accept inbound Internal",
+      "label": "accept-inbound-Internal",
+      "ports": "80, 123, 443",
+      "protocol": "TCP"
+    }],
     "outbound": []
   }
 }
