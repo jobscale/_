@@ -104,6 +104,30 @@
         "label": "accept-inbound-SSH-ALT",
         "ports": "2022",
         "protocol": "TCP"
+      },
+      {
+        "action": "ACCEPT",
+        "addresses": {
+          "ipv4": [
+            "0.0.0.0/0"
+          ]
+        },
+        "description": "IPSec",
+        "label": "accept-inbound-IPSec",
+        "ports": "500",
+        "protocol": "UDP"
+      },
+      {
+        "action": "ACCEPT",
+        "addresses": {
+          "ipv4": [
+            "0.0.0.0/0"
+          ]
+        },
+        "description": "IPSec NAT-T",
+        "label": "accept-inbound-IPSec-NAT-T",
+        "ports": "4500",
+        "protocol": "UDP"
       }
     ],
     "outbound": []
