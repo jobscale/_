@@ -13,6 +13,24 @@ LINODE_LABEL="${LINODE_LABEL:-${ENV}-ubuntu}"
 LINODE_TYPE="${LINODE_TYPE:-g6-nanode-1}"
 LINODE_IMAGE="${LINODE_IMAGE:-linode/ubuntu26.04}"
 
+view() {
+  linode vpcs list --format id,label,region,subnets,vpc_type
+  linode firewalls list --format id,label,status
+  linode linodes list --format id,label,region,type,status,ipv4,interface_generation
+
+  # linode created
+  LINODE_ID="$(linode linodes list --label "${LINODE_LABEL}" --text --no-headers --format id)"
+  linode linodes interfaces-list "${LINODE_ID}"
+  for IFACE_ID in $(linode linodes interfaces-list "${LINODE_ID}" --text --no-headers --format interfaces.id); do
+    linode linodes interface-view "${LINODE_ID}" "${IFACE_ID}"
+  done
+}
+
+if [ "${1:-}" = view ]; then
+  view
+  exit 0
+fi
+
 # create vpcs
 VPC_ID="$(
   sed -e "s|{{vpc-label-placeholder}}|${VPC_LABEL}|g" \
@@ -41,6 +59,4 @@ linode linodes create --raw-body "$(
       -e "s|{{username-placeholder}}|${USERNAME}|g" linode.json
 )"
 
-linode vpcs list --format id,label,region,subnets,vpc_type
-linode firewalls list --format id,label,status
-linode linodes list --format id,label,region,type,status,ipv4,interface_generation
+view
