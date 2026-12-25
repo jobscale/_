@@ -14,19 +14,68 @@ LINODE_TYPE="${LINODE_TYPE:-g6-nanode-1}"
 LINODE_IMAGE="${LINODE_IMAGE:-linode/ubuntu26.04}"
 
 view() {
-  linode vpcs list --format id,label,region,subnets,vpc_type
-  linode firewalls list --format id,label,status
-  linode linodes list --format id,label,region,type,status,ipv4,interface_generation
+  echo "VPCs:"
+  linode vpcs list --format id,label,region,subnets,vpc_type,description
+  echo "Subnets:"
+  for VPC_ID in $(linode vpcs list --text --no-headers --format id); do
+    linode vpcs subnets-list "${VPC_ID}" --json | jq -c '
+      .[] as $sub |
+      if ($sub.linodes | length) > 0 then
+        $sub.linodes[] as $linode |
+        $linode.interfaces[] | {
+          id: $sub.id,
+          label: $sub.label,
+          ipv4: $sub.ipv4,
+          vpc_id: '${VPC_ID}',
+          linode_id: $linode.id,
+          iface_id: .id,
+          active: .active
+        }
+      else
+        {
+          id: $sub.id,
+          label: $sub.label,
+          ipv4: $sub.ipv4,
+          vpc_id: '${VPC_ID}',
+          linode_id: "-",
+          iface_id: "-",
+          active: "-"
+        }
+      end
+    ' | ./jtable
+  done
+  echo "Firewalls:"
+  for FW_ID in $(linode firewalls list --text --no-headers --format id); do
+    linode firewalls view "${FW_ID}" --json | jq -c '.[] | {
+      id: .id,
+      label: .label,
+      status: .status,
+      in_policy: .rules.inbound_policy,
+      out_policy: .rules.outbound_policy,
+      rule_count: .rules.effective_rule_count,
+      entities_count: (.entities | length)
+    }' | ./jtable
+  done
+  echo "Linodes:"
+  linode linodes list --format id,label,region,type,status,ipv4,disk_encryption,interface_generation
 
-  # linode created
   LINODE_ID="$(linode linodes list --label "${LINODE_LABEL}" --text --no-headers --format id)"
   if [ -z "${LINODE_ID}" ]; then
     echo "linode '${LINODE_LABEL}' not found" >&2
     return 1
   fi
-  linode linodes interfaces-list "${LINODE_ID}"
+  echo "Linode interfaces:"
   for IFACE_ID in $(linode linodes interfaces-list "${LINODE_ID}" --text --no-headers --format interfaces.id); do
-    linode linodes interface-view "${LINODE_ID}" "${IFACE_ID}"
+    linode linodes interface-view "${LINODE_ID}" "${IFACE_ID}" --json | jq -c '.[] | {
+      id,
+      route_v4: .default_route.ipv4,
+      route_v6: .default_route.ipv6,
+      firewall_id,
+      vpc_id: (.vpc.vpc_id // "-"),
+      subnet_id: (.vpc.subnet_id // "-"),
+      vpc_ip: (.vpc.ipv4.addresses[0].address // "-"),
+      nat_ip: (.vpc.ipv4.addresses[0].nat_1_1_address // "-")
+    }' | ./jtable
   done
 }
 

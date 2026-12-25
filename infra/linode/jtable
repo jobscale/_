@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+import fs from 'fs';
+
+const logger = console;
+const input = fs.readFileSync(0, 'utf8').trim();
+if (!input) process.exit(0);
+
+// JSON配列・単一オブジェクト・NDJSONのいずれにも対応
+let items;
+try {
+  const parsed = JSON.parse(input);
+  items = Array.isArray(parsed) ? parsed : [parsed];
+} catch {
+  items = input.split('\n').filter(Boolean).map(line => JSON.parse(line));
+}
+
+// id をインデックス（左端のキー）にした連想配列に変換
+const tableData = {};
+const toKey = (item, i) => {
+  if (item.id !== undefined) return `id ${item.id}`;
+  if (item.label !== undefined) return `id ${item.label}`;
+  return i;
+};
+items.forEach((item, i) => {
+  const key = toKey(item, i);
+  const { id, ...rest } = item;
+  tableData[key] = rest;
+});
+
+logger.table(tableData);
