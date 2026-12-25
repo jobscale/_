@@ -1,9 +1,0 @@
-linode linodes create --raw-body "$(
-  cat linode.json | sed -e "s/{{fw-id-placeholder}}/$(linode firewalls list --label standard --text --format id --no-headers)/" \
-  | sed -e "s/{{username-placeholder}}/$(linode profile view --no-headers --text --format username)/"
-)"
-
-loop.js -s 5
-
-linode linodes list --format id,label,region,type,status,ipv4,interface_generation
-echo "linode linodes list --format id,label,region,type,status,ipv4,interface_generation"

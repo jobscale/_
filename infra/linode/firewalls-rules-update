@@ -1,2 +1,0 @@
-linode firewalls rules-update "$(linode firewalls list --label standard --text --format id --no-headers)" \
---raw-body "$(jq '.rules' firewall.json)"
