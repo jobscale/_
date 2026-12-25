@@ -69,7 +69,7 @@ create() {
 
   [ -n "${FW_ID}" ] || { echo "firewall create failed" >&2; exit 1; }
 
-  # create linodes (public + vpc subnet interface, both guarded by the firewall)
+  # create linodes (single vpc interface with 1:1 NAT, guarded by the firewall)
   USERNAME="$(linode profile view --no-headers --text --format username)"
   linode linodes create --raw-body "$(
     sed -e "s|{{linode-label-placeholder}}|${LINODE_LABEL}|g" \

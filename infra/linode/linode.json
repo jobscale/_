@@ -5,11 +5,18 @@
   "image": "{{image-placeholder}}",
   "interface_generation": "linode",
   "interfaces": [{
-    "public": {},
-    "firewall_id": {{fw-id-placeholder}}
-  }, {
+    "default_route": {
+      "ipv4": true
+    },
     "vpc": {
-      "subnet_id": {{subnet-id-placeholder}}
+      "subnet_id": {{subnet-id-placeholder}},
+      "ipv4": {
+        "addresses": [{
+          "address": "auto",
+          "primary": true,
+          "nat_1_1_address": "auto"
+        }]
+      }
     },
     "firewall_id": {{fw-id-placeholder}}
   }],
